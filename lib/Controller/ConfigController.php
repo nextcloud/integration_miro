@@ -14,6 +14,7 @@ namespace OCA\Miro\Controller;
 
 use DateTime;
 use OCA\Miro\AppInfo\Application;
+use OCA\Miro\AuditLog\Operation;
 use OCA\Miro\Service\MiroAPIService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -24,6 +25,7 @@ use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\RedirectResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -41,6 +43,7 @@ class ConfigController extends Controller {
 		private IInitialState $initialStateService,
 		private MiroAPIService $miroAPIService,
 		private ICrypto $crypto,
+		private IEventDispatcher $eventDispatcher,
 		private ?string $userId,
 	) {
 		parent::__construct($appName, $request);
@@ -92,6 +95,7 @@ class ConfigController extends Controller {
 		if (isset($values['token'])) {
 			if ($values['token'] && $values['token'] !== '') {
 				$result = $this->storeUserInfo();
+				$this->eventDispatcher->dispatchTyped(Operation::AccountConnected->event('User %s connected Miro account %s', ['userId' => $this->userId, 'externalUserName' => $result['user_name'] ?? '']));
 			} else {
 				$this->config->deleteUserValue($this->userId, Application::APP_ID, 'user_id');
 				$this->config->deleteUserValue($this->userId, Application::APP_ID, 'user_name');
@@ -100,6 +104,7 @@ class ConfigController extends Controller {
 				$this->config->deleteUserValue($this->userId, Application::APP_ID, 'token');
 				$result['user_id'] = '';
 				$result['user_name'] = '';
+				$this->eventDispatcher->dispatchTyped(Operation::AccountDisconnected->event('Miro account of user %s was disconnected', ['userId' => $this->userId]));
 			}
 			// if the token is set, cleanup refresh token and expiration date
 			$this->config->deleteUserValue($this->userId, Application::APP_ID, 'refresh_token');
@@ -140,6 +145,9 @@ class ConfigController extends Controller {
 			} else {
 				$this->config->setAppValue(Application::APP_ID, $key, $value);
 			}
+		}
+		if ($values !== []) {
+			$this->eventDispatcher->dispatchTyped(Operation::AdminConfigUpdated->event('Miro integration admin settings %s were changed', ['changedKeys' => implode(', ', array_keys($values))]));
 		}
 		return new DataResponse(1);
 	}
@@ -203,6 +211,7 @@ class ConfigController extends Controller {
 				$this->config->setUserValue($this->userId, Application::APP_ID, 'scope', $result['scope']);
 
 				$userInfo = $this->storeUserInfo();
+				$this->eventDispatcher->dispatchTyped(Operation::AccountConnected->event('User %s connected Miro account %s', ['userId' => $this->userId, 'externalUserName' => $userInfo['user_name'] ?? '']));
 				$usePopup = $this->config->getAppValue(Application::APP_ID, 'use_popup', '0') === '1';
 				if ($usePopup) {
 					return new RedirectResponse(

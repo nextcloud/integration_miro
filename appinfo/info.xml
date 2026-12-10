@@ -19,6 +19,7 @@
 	<screenshot>https://github.com/nextcloud/integration_miro/raw/main/img/screenshot2.jpg</screenshot>
 	<screenshot>https://github.com/nextcloud/integration_miro/raw/main/img/screenshot3.jpg</screenshot>
 	<dependencies>
+		<php min-version="8.1"/>
 		<nextcloud min-version="27" max-version="35"/>
 	</dependencies>
 	<settings>
