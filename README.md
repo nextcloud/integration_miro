@@ -26,3 +26,13 @@ for users who didn't configure a Miro account.
 
 There also is a "Connected accounts" **admin** settings section if you want to allow
 your Nextcloud users to use OAuth to authenticate to Miro.
+
+## Audit log
+
+With the `admin_audit` app enabled, the following actions are written to the audit log. Tokens and secrets are never logged.
+
+| Operation | Logged when |
+| --- | --- |
+| `integration_miro.account.connected` | A user connected their Miro account, through OAuth or with a personal token. |
+| `integration_miro.account.disconnected` | A user disconnected their Miro account. |
+| `integration_miro.admin_config.updated` | An admin changed the Miro client ID or client secret. Only the names of the changed settings are logged. |
